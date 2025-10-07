@@ -14,6 +14,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.model.User;
 import com.repository.UserRepository;
 
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.prometheus.PrometheusConfig;
+import io.micrometer.prometheus.PrometheusMeterRegistry;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 public class UserControllerIntegrationTest {
@@ -27,14 +31,34 @@ public class UserControllerIntegrationTest {
 	}
 	@Test
 	void shouldReturnUserFromDatabase() throws Exception{
-		mockMvc.perform(get("/users/1"))
-		.andExpect(status().isOk())
-		.andExpect(jsonPath("$.name").value("Alice"));
+		PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+	       Timer timer = registry.timer("application.process.time");  
+	       timer.record(()->{
+		try {
+			mockMvc.perform(get("/users/1"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value("Alice"));
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	       });
+	       System.out.println(registry.scrape());
 	}
 	@Test
      void shouldReturnNotFoundForMissingUser()  throws Exception {
-		mockMvc.perform(get("/users/99"))
-		.andExpect(status().isNotFound());
+		PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+	       Timer timer = registry.timer("application.process.time");  
+	       timer.record(()->{
+		try {
+			mockMvc.perform(get("/users/99"))
+			.andExpect(status().isNotFound());
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	       });
+	       System.out.println(registry.scrape());
     	 
      }
 }

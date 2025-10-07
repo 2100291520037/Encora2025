@@ -18,6 +18,10 @@ import com.controller.UserController;
 import com.model.User;
 import com.repository.UserRepository;
 
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.prometheus.PrometheusConfig;
+import io.micrometer.prometheus.PrometheusMeterRegistry;
+
 @WebMvcTest(UserController.class)
 //@AutoConfigureMockMvc
 public class UserControllerTest {
@@ -28,9 +32,19 @@ public class UserControllerTest {
 	private UserRepository repository;
 	@Test
 	void shouldReturnUser_whenExists() throws Exception{
+		PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+	       Timer timer = registry.timer("application.process.time");  
+	       timer.record(()->{
 		when(repository.findById(1L)).thenReturn(Optional.of(new User(1L,"Alice")));
-		mockMvc.perform(get("/users/1"))
-		.andExpect(status().isOk())
-		.andExpect(jsonPath("$.name").value("Alice"));
+		try {
+			mockMvc.perform(get("/users/1"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value("Alice"));
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	       });
+	       System.out.println(registry.scrape());
 	}
 }

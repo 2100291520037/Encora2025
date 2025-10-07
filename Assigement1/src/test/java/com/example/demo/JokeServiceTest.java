@@ -13,6 +13,10 @@ import org.springframework.web.client.RestTemplate;
 
 import com.service.JokeService;
 
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.prometheus.PrometheusConfig;
+import io.micrometer.prometheus.PrometheusMeterRegistry;
+
 
 
 @SpringBootTest
@@ -29,10 +33,15 @@ public class JokeServiceTest {
 	}
 	@Test
 	void shouldReturnMockedJoke() {
+		PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+	       Timer timer = registry.timer("application.process.time");  
+	       timer.record(()->{
 		mockServer.expect(requestTo("https://api.chucknorris.io/jokes/random"))
 		.andRespond(withSuccess("{\"value\":\"Funny joke\"}",MediaType.APPLICATION_JSON));
 		String result =jokeService.getJoke();
 		assertTrue(result.contains("Funny joke"));
+	       });
+	       System.out.println(registry.scrape());
 		
 	}
 	
